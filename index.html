@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>David Avetisyan — 3D Resume</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confident, crafted, a mobile engineer showing rather than telling.
+   IDEA: a flight through a row of floating phones, each one an app he shipped; Flutter's "everything is a widget" as stacked layers.
+   PICTURE: a WebGL scene behind the page; scroll moves the camera from phone to phone, ending on an overview of the whole path.
+   COLOUR and TYPE: deep cobalt field, sky blue support, coral accent; Sora for headings, Onest for text. Same night palette in both themes.
+   LAYOUT: full-height chapters, a glass card on one side and the phone on the other; on phones the card sits under the scene. */
+:root{color-scheme:dark;--bg:#0a2466;--bg2:#061642;--ink:#f3f7ff;--soft:#b9c8ef;--sky:#5cc8ff;--coral:#ff6b4a;--glass:rgba(8,26,78,.72);--line:rgba(140,180,255,.22)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:radial-gradient(120% 90% at 70% 10%,#1546b8 0%,var(--bg) 45%,var(--bg2) 100%) fixed;color:var(--ink);font:16px/1.6 Onest,system-ui,sans-serif;overflow-x:clip}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:20px;padding:14px max(4vw,16px);background:linear-gradient(var(--bg2),transparent)}
+header b{font:700 17px Sora,sans-serif;margin-right:auto;white-space:nowrap}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{color:var(--soft);text-decoration:none;padding:10px 12px;border-radius:10px;font-size:15px;white-space:nowrap}
+nav a:hover,nav a.on{color:var(--ink);background:rgba(92,200,255,.14)}
+main{position:relative;z-index:2}
+.ch{min-height:100vh;display:flex;align-items:center;padding:96px max(5vw,16px) 64px}
+.ch.r{justify-content:flex-end}
+.card{width:min(520px,100%);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:clamp(22px,3vw,34px);box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+h1{font:800 clamp(40px,6vw,68px)/1.02 Sora,sans-serif;margin:0 0 10px;text-wrap:balance;letter-spacing:-.02em}
+h2{font:700 clamp(28px,3.4vw,40px)/1.08 Sora,sans-serif;margin:0 0 6px;text-wrap:balance}
+.role{font:600 20px/1.3 Sora,sans-serif;color:var(--sky);margin:0 0 16px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--soft);font-size:15px;margin-bottom:16px}
+.meta span{white-space:nowrap}
+.co{color:var(--coral)}
+ul{margin:0;padding-left:20px}li{margin:6px 0;color:#e2eaff}
+p{margin:0 0 14px}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font:600 15px Onest,sans-serif;background:rgba(92,200,255,.1);cursor:pointer}
+.btn.main{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn:hover{filter:brightness(1.12)}.btn:focus-visible,nav a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.tags span{padding:6px 12px;border-radius:999px;background:rgba(92,200,255,.13);border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.grp{margin:14px 0 4px;font:600 14px Onest,sans-serif;color:var(--soft)}
+.hint{margin-top:22px;color:var(--soft);font-size:14px;display:flex;gap:8px;align-items:center}
+.hint i{width:18px;height:28px;border:2px solid var(--soft);border-radius:10px;position:relative}
+.hint i::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:6px;margin-left:-1.5px;background:var(--sky);border-radius:2px;animation:sc 1.6s infinite}
+@keyframes sc{to{transform:translateY(9px);opacity:0}}
+#prog{position:fixed;left:0;top:0;height:3px;background:var(--coral);z-index:6;width:0}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--coral);color:#fff;padding:10px 18px;border-radius:12px;z-index:7;opacity:0;transition:opacity .25s;pointer-events:none}
+.plain{position:relative;z-index:2;background:var(--bg2);padding:56px max(5vw,16px) 40px;border-top:1px solid var(--line)}
+.plain .wrap{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px}
+.plain h3{font:700 22px Sora,sans-serif;margin:0 0 8px}
+.plain small{color:var(--soft);font-size:14px}
+footer{position:relative;z-index:2;background:var(--bg2);color:var(--soft);text-align:center;padding:20px 16px 36px;font-size:14px}
+@media(max-width:760px){
+ .ch,.ch.r{align-items:flex-end;justify-content:center;padding-top:46vh}
+ .card{background:rgba(6,22,66,.86)}
+ nav a{padding:10px 8px;font-size:14px}
+ .plain .wrap{grid-template-columns:minmax(0,1fr)}
+ header b{display:none}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hint i::after{animation:none}}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header>
+ <b>David Avetisyan</b>
+ <nav id="nav">
+  <a href="#about">About</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#education">Education</a><a href="#contact">Contact</a>
+ </nav>
+</header>
+<main>
+ <section class="ch" id="about" data-k="0">
+  <div class="card">
+   <h1>David Avetisyan</h1>
+   <p class="role">Mobile Engineer</p>
+   <div class="meta"><span>Yerevan, Armenia</span><span>5+ years of experience</span><span>iOS &amp; Android</span></div>
+   <p>I build fast, polished mobile apps that ship to iOS and Android from a single Flutter codebase. Over 5+ years I've covered the whole stack of a product app: clean architecture and state management, real-time APIs, and the analytics, attribution and in-app monetization that make an app a business.</p><p>My background in web (Vue.js, Nuxt.js, TypeScript) and game &amp; 3D graphics (Pixi.js, Three.js) means I care about smooth animation and the details users feel. I also mentor developers and lead code reviews.</p>
+   <div class="links">
+    <a class="btn main" href="#contact">Get in touch</a>
+    <a class="btn" href="https://github.com/davavetisyan" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn" href="https://linkedin.com/in/david-avetisyan-53a967420" target="_blank" rel="noopener">LinkedIn</a>
+   </div>
+   <div class="hint"><i></i>Scroll to fly through the apps</div>
+  </div>
+ </section>
+ <span id="experience"></span>
+ <section class="ch" data-k="1">
+  <div class="card">
+   <h2>M-One</h2>
+   <div class="meta"><span class="co">Flutter Developer</span><span>Mar 2025 – Present</span></div>
+   <ul>
+    <li>Architect and ship production Flutter apps for iOS and Android, built to scale and stay fast.</li>
+    <li>Own the monetization and growth stack: in-app subscriptions with RevenueCat, attribution with AppsFlyer, analytics and remote config with Firebase.</li>
+    <li>Integrate REST APIs, real-time WebSockets, third-party SDKs and offline-ready local/remote storage.</li>
+    <li>Set the state management approach across projects (Bloc, Provider, GetX, MobX) to keep codebases predictable and easy to grow.</li>
+   </ul>
+  </div>
+ </section>
+ <section class="ch r" data-k="2">
+  <div class="card">
+   <h2>Innoverse</h2>
+   <div class="meta"><span class="co">Flutter Developer</span><span>Jul 2023 – Mar 2025</span></div>
+   <ul>
+    <li>Built and maintained mobile apps and games in Flutter, from first screen to store release on iOS and Android.</li>
+    <li>Turned designers' mockups into pixel-accurate, responsive UI in close collaboration with the UX/UI team.</li>
+    <li>Connected apps to REST APIs, third-party services and local storage; managed complex state with Bloc, Provider and GetX.</li>
+    <li>Raised code quality across the team through code reviews, mentoring and reusable components.</li>
+   </ul>
+  </div>
+ </section>
+ <section class="ch" data-k="3">
+  <div class="card">
+   <h2>BetFounders</h2>
+   <div class="meta"><span class="co">Flutter &amp; Front-End Developer</span><span>Oct 2022 – Jul 2023</span></div>
+   <ul>
+    <li>Worked across three platforms at once: mobile apps in Flutter, web apps in Vue.js and Nuxt.js, and browser games in Pixi.js.</li>
+    <li>Built interactive games with smooth animation, dynamic graphics and responsive controls.</li>
+    <li>Helped shape the architecture of the mobile, web and game products.</li>
+    <li>Found and fixed performance bottlenecks across platforms; mentored junior developers.</li>
+   </ul>
+  </div>
+ </section>
+ <section class="ch r" data-k="4">
+  <div class="card">
+   <h2>Synergy International Systems</h2>
+   <div class="meta"><span class="co">Software Engineer</span><span>Sep 2019 – Aug 2020</span></div>
+   <ul>
+    <li>Started my career maintaining and extending enterprise Java applications.</li>
+    <li>Built, tested and debugged features alongside senior engineers.</li>
+    <li>Learned team workflows: Git, code review and shipping in a production environment.</li>
+   </ul>
+  </div>
+ </section>
+ <section class="ch" id="skills" data-k="5">
+  <div class="card">
+   <h2>Skills</h2>
+   <div id="skillList"></div>
+  </div>
+ </section>
+ <section class="ch r" id="education" data-k="6">
+  <div class="card">
+   <h2>Education</h2>
+   <div class="meta"><span class="co">Russian-Armenian University</span><span>Yerevan · 2016 – 2020</span></div>
+   <p>Bachelor's degree in Applied Mathematics: the foundation for my approach to algorithms, logic and clean problem-solving.</p>
+  </div>
+ </section>
+ <section class="ch" id="contact" data-k="7">
+  <div class="card">
+   <h2>Let's build your next app</h2>
+   <p>Open to Flutter and front-end roles, freelance projects and collaborations. If you need an app that feels great and earns, let's talk.</p>
+   <div class="meta"><span>davetisyan114@gmail.com</span></div>
+   <div class="links">
+    <button class="btn main" id="copy" type="button">Copy email</button>
+    <a class="btn" href="mailto:davetisyan114@gmail.com">Email</a>
+    <a class="btn" href="https://github.com/davavetisyan" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn" href="https://linkedin.com/in/david-avetisyan-53a967420" target="_blank" rel="noopener">LinkedIn</a>
+   </div>
+  </div>
+ </section>
+</main>
+<section class="plain" aria-label="Resume at a glance">
+ <div class="wrap">
+  <div><h3>Resume at a glance</h3><small>The same content without the 3D, for a quick read.</small></div>
+  <div id="glance"></div>
+ </div>
+</section>
+<footer>David Avetisyan · Flutter Developer · Yerevan</footer>
+<div id="toast">Email copied</div>
+<script src="three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"><\/script>')</script>
+<script>
+(()=>{
+const JOBS=[
+ {co:'M-One',role:'Flutter Developer',when:'Mar 2025 – Present',col:'#ff6b4a',kind:'chart'},
+ {co:'Innoverse',role:'Flutter Developer',when:'Jul 2023 – Mar 2025',col:'#5cc8ff',kind:'game'},
+ {co:'BetFounders',role:'Flutter & Front-End',when:'Oct 2022 – Jul 2023',col:'#ffc542',kind:'pixi'},
+ {co:'Synergy',role:'Software Engineer',when:'Sep 2019 – Aug 2020',col:'#7ee0a1',kind:'code'}];
+const SKILLS=[['Mobile',['Flutter','Dart']],['Front-End',['Vue.js','Nuxt.js','JavaScript','TypeScript','HTML/CSS','Tailwind CSS','Pixi.js','Three.js']],['State management',['Bloc','Provider','GetX','MobX']],['Integrations & services',['REST APIs','WebSockets','Firebase','AppsFlyer','RevenueCat']],['Tools & practices',['Git','Figma','OOP','Code Review','Mentoring']]];
+document.getElementById('skillList').innerHTML=SKILLS.map(([g,a])=>`<div class="grp">${g}</div><div class="tags">${a.map(s=>`<span>${s}</span>`).join('')}</div>`).join('');
+document.getElementById('glance').innerHTML=JOBS.map(j=>`<p><b>${j.co}</b> — ${j.role}<br><small>${j.when}</small></p>`).join('')+`<p><b>Education</b> — BSc Applied Mathematics, Russian-Armenian University<br><small>2016 – 2020</small></p>`;
+
+const toast=document.getElementById('toast');
+document.getElementById('copy').addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText('davetisyan114@gmail.com');toast.textContent='Email copied'}catch(e){toast.textContent='davetisyan114@gmail.com'}
+ toast.style.opacity=1;setTimeout(()=>toast.style.opacity=0,1800)});
+
+const secs=[...document.querySelectorAll('.ch')];
+const navLinks=[...document.querySelectorAll('#nav a')];
+const navMap={0:'about',1:'experience',2:'experience',3:'experience',4:'experience',5:'skills',6:'education',7:'contact'};
+const prog=document.getElementById('prog');
+let k=0;
+function readScroll(){
+ const c=scrollY+innerHeight/2,cs=secs.map(s=>s.offsetTop+s.offsetHeight/2);
+ let v=0;
+ if(c<=cs[0])v=0;else if(c>=cs[cs.length-1])v=cs.length-1;
+ else for(let i=0;i<cs.length-1;i++)if(c<cs[i+1]){v=i+(c-cs[i])/(cs[i+1]-cs[i]);break}
+ k=v;
+ const max=document.documentElement.scrollHeight-innerHeight;prog.style.width=(max>0?scrollY/max*100:0)+'%';
+ const id=navMap[Math.round(v)];navLinks.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id));
+}
+addEventListener('scroll',readScroll,{passive:true});addEventListener('resize',readScroll);readScroll();
+
+if(!window.THREE)return;
+const T=THREE,cv=document.getElementById('gl');
+let R;try{R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){return}
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const S=new T.Scene();S.fog=new T.Fog(0x0a2466,18,58);
+const cam=new T.PerspectiveCamera(40,1,.5,90);
+// soft studio environment for reflections on metal and glass
+{const E=new T.Scene(),pm=new T.PMREMGenerator(R);
+ E.add(new T.Mesh(new T.BoxGeometry(30,30,30),new T.MeshBasicMaterial({color:0x0c2a6e,side:T.BackSide})));
+ [[0,12,0,14,1,14,0xffffff,3],[-12,2,4,1,10,10,0x5cc8ff,2],[12,4,-2,1,8,8,0xff8a6a,1.6],[0,-4,12,10,4,1,0x9fdcff,1]].forEach(([x,y,z,w,h,d,c,k])=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k)}));m.position.set(x,y,z);E.add(m)});
+ S.environment=pm.fromScene(E,.04).texture;pm.dispose()}
+S.add(new T.HemisphereLight(0xbfe4ff,0x0a1a4a,.6));
+const key=new T.DirectionalLight(0xffffff,1.4);key.position.set(4,6,8);S.add(key);
+const rim=new T.PointLight(0xff6b4a,24,30);S.add(rim);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GAP=16,ANI=R.capabilities.getMaxAnisotropy();
+
+function rr(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+function rrect(g,x,y,w,h,r,f){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=f;g.fill()}
+// rounded slab centred on z=0, total thickness d
+function slab(w,h,d,r,b){const bb=Math.min(b,d/3),g=new T.ExtrudeGeometry(rr(w-bb*2,h-bb*2,Math.max(r-bb,.01)),{depth:d-bb*2,bevelEnabled:true,bevelThickness:bb,bevelSize:bb,bevelSegments:4,curveSegments:12});g.translate(0,0,-(d-bb*2)/2);g.computeVertexNormals();return g}
+const phys=(c,o={})=>new T.MeshPhysicalMaterial(Object.assign({color:c,metalness:.1,roughness:.3,clearcoat:1,clearcoatRoughness:.15},o));
+
+function screenTex(j){
+ const c=document.createElement('canvas');c.width=512;c.height=1040;const g=c.getContext('2d');
+ const bg=g.createLinearGradient(0,0,0,1040);bg.addColorStop(0,'#13204a');bg.addColorStop(1,'#0a1230');g.fillStyle=bg;g.fillRect(0,0,512,1040);
+ rrect(g,196,26,120,36,18,'#000');
+ g.fillStyle='#fff';g.font='600 22px Onest,sans-serif';g.fillText('9:41',44,52);rrect(g,414,36,44,20,6,'#fff');
+ g.font='800 54px Sora,sans-serif';g.fillStyle='#fff';g.fillText(j.co,40,150);
+ g.font='500 26px Onest,sans-serif';g.fillStyle=j.col;g.fillText(j.when,40,192);
+ if(j.kind==='chart'){
+  rrect(g,32,230,448,300,28,'#1a2a5c');g.font='600 24px Onest';g.fillStyle='#b9c8ef';g.fillText('Revenue · 30d',60,276);
+  [120,170,140,210,190,250,230].forEach((h,i)=>rrect(g,64+i*58,500-h,36,h,10,i===6?j.col:'#3557b8'));
+  ['AppsFlyer','RevenueCat','Firebase'].forEach((t,i)=>{rrect(g,32,560+i*104,448,88,24,'#1a2a5c');rrect(g,56,584+i*104,40,40,12,j.col);g.fillStyle='#fff';g.font='600 28px Onest';g.fillText(t,116,614+i*104)});
+ }else if(j.kind==='game'){
+  for(let r=0;r<6;r++)for(let q=0;q<6;q++){const cs=['#5cc8ff','#ff6b4a','#ffc542','#7ee0a1'];rrect(g,40+q*74,240+r*74,62,62,14,cs[(r*7+q*3+r*q)%4])}
+  rrect(g,40,712,432,90,24,'#1a2a5c');g.fillStyle='#fff';g.font='700 34px Sora';g.fillText('Score 12 480',70,770);
+ }else if(j.kind==='pixi'){
+  rrect(g,32,230,448,500,28,'#1a2a5c');
+  for(let i=0;i<14;i++){g.beginPath();g.arc(80+((i*97)%380),280+((i*151)%420),14+(i%4)*10,0,7);g.fillStyle=['#ffc542','#ff6b4a','#5cc8ff'][i%3];g.globalAlpha=.85;g.fill()}g.globalAlpha=1;
+  g.fillStyle='#fff';g.font='600 28px Onest';g.fillText('Vue · Nuxt · Pixi.js',40,790);
+ }else{
+  g.font='500 24px monospace';const L=['public class Report {','  private final Db db;','  List<Row> load() {','    return db.query(q);','  }','}','','git commit -m "fix"','git push origin main'];
+  L.forEach((t,i)=>{g.fillStyle=i>6?j.col:(i%2?'#b9c8ef':'#fff');g.fillText(t,40,260+i*48)});
+ }
+ rrect(g,32,930,448,74,37,'#1a2a5c');[0,1,2,3].forEach(i=>{g.beginPath();g.arc(100+i*104,967,12,0,7);g.fillStyle=i===0?j.col:'#4a5f9e';g.fill()});
+ rrect(g,186,1016,140,8,4,'rgba(255,255,255,.6)');
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;return t;
+}
+
+// shared phone parts
+const PH={w:2.3,h:4.7,d:.26};
+const bodyGeo=slab(PH.w,PH.h,PH.d,.4,.07);
+const scrGeo=new T.ShapeGeometry(rr(2.1,4.5,.32),12);
+{const p=scrGeo.attributes.position,uv=scrGeo.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/2.1+.5,p.getY(i)/4.5+.5)}
+const bezelGeo=new T.ShapeGeometry(rr(2.2,4.6,.36),12);
+const glassMat=new T.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.05,transparent:true,opacity:.12,depthWrite:false,clearcoat:1});
+const bezelMat=new T.MeshBasicMaterial({color:0x05070f,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+const camGeo=slab(.95,.95,.1,.26,.03),lensGeo=new T.CylinderGeometry(.14,.15,.1,32),lensGlass=new T.CylinderGeometry(.1,.1,.02,32);
+const lensMat=new T.MeshPhysicalMaterial({color:0x05060c,metalness:.2,roughness:.05,clearcoat:1});
+const rimMat=new T.MeshStandardMaterial({color:0xcfd8ea,metalness:1,roughness:.2});
+const btnGeo=new T.BoxGeometry(.05,.5,.08);
+const cardGeos=[0,1,2].map(i=>slab(1.9-i*.3,1.05-i*.15,.05,.16,.02));
+const phones=[];
+
+function makePhone(j){
+ const g=new T.Group(),tint=new T.Color(j.col).lerp(new T.Color(0x141c36),.78);
+ const bm=new T.MeshPhysicalMaterial({color:tint,metalness:.85,roughness:.28,clearcoat:.6,clearcoatRoughness:.2});
+ g.add(new T.Mesh(bodyGeo,bm));
+ const front=PH.d/2;
+ const bz=new T.Mesh(bezelGeo,bezelMat);bz.position.z=front+.004;g.add(bz);
+ const s=new T.Mesh(scrGeo,new T.MeshBasicMaterial({map:screenTex(j),toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));s.position.z=front+.012;g.add(s);
+ const gl=new T.Mesh(bezelGeo,glassMat);gl.position.z=front+.03;gl.renderOrder=3;g.add(gl);
+ // back camera module
+ const cm=new T.Mesh(camGeo,bm);cm.position.set(-.5,1.6,-front-.05);g.add(cm);
+ [[-.22,.22],[.22,.22],[-.22,-.22]].forEach(([x,y])=>{const l=new T.Mesh(lensGeo,rimMat);l.rotation.x=Math.PI/2;l.position.set(-.5+x,1.6+y,-front-.12);g.add(l);
+  const lg=new T.Mesh(lensGlass,lensMat);lg.rotation.x=Math.PI/2;lg.position.set(-.5+x,1.6+y,-front-.175);g.add(lg)});
+ // side buttons
+ [[PH.w/2+.02,1,.5],[-PH.w/2-.02,1.3,.3],[-PH.w/2-.02,.7,.5]].forEach(([x,y,h])=>{const b=new T.Mesh(btnGeo,rimMat);b.scale.y=h/.5;b.position.set(x,y,0);g.add(b)});
+ // floating "widget" cards lifting off the screen
+ const lm=new T.MeshPhysicalMaterial({color:new T.Color(j.col),roughness:.25,metalness:0,clearcoat:1,transparent:true,opacity:.72,depthWrite:false});
+ cardGeos.forEach((cg,i)=>{const l=new T.Mesh(cg,lm);l.position.set(.95+i*.28,-1.1+i*.95,.65+i*.5);l.renderOrder=4+i;g.add(l)});
+ return g;
+}
+
+// Hero sculpture: stacked chevron layers, each on its own depth
+const hero=new T.Group();
+const barGeo=slab(3.6,.9,.42,.3,.08);
+[[0x5cc8ff,.55,1.0,-.785,.75],[0x2f7df6,0,-.6,.785,0],[0x9fdcff,-.55,-1.6,-.785,-.75]].forEach(([c,x,y,r,z])=>{const m=new T.Mesh(barGeo,phys(c,{metalness:.25,roughness:.22}));m.position.set(x,y,z);m.rotation.z=r;hero.add(m)});
+const ring=new T.Mesh(new T.TorusGeometry(3.4,.05,16,160),new T.MeshStandardMaterial({color:0xff6b4a,emissive:0xff6b4a,emissiveIntensity:.6}));ring.rotation.x=1.2;hero.add(ring);
+const mini=[];JOBS.forEach(j=>{const p=makePhone(j);p.scale.setScalar(.42);hero.add(p);mini.push(p)});
+S.add(hero);
+
+// Experience phones
+JOBS.forEach((j,i)=>{const p=makePhone(j);p.userData.i=i+1;S.add(p);phones.push(p)});
+
+// Skills: glossy core in a wire shell, labels orbiting
+const skillG=new T.Group();S.add(skillG);
+const core=new T.Mesh(new T.IcosahedronGeometry(1.15,5),new T.MeshPhysicalMaterial({color:0x2f7df6,metalness:.3,roughness:.15,clearcoat:1,iridescence:1,iridescenceIOR:1.6}));skillG.add(core);
+const shell=new T.LineSegments(new T.EdgesGeometry(new T.IcosahedronGeometry(1.7,1)),new T.LineBasicMaterial({color:0x9fdcff,transparent:true,opacity:.45}));skillG.add(shell);
+const flat=SKILLS.flatMap(([g,a])=>a);const chips=[];
+flat.forEach((s,i)=>{
+ const c=document.createElement('canvas');c.width=384;c.height=112;const g=c.getContext('2d');
+ rrect(g,6,10,372,92,46,['#ff6b4a','#2f7df6','#1b9bd8','#ffc542','#7ee0a1'][i%5]);g.fillStyle=i%5===3||i%5===4?'#0a2466':'#fff';g.font='700 44px Onest,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(s,192,58);
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;
+ const sp=new T.Sprite(new T.SpriteMaterial({map:t,toneMapped:false,depthWrite:false,fog:false}));sp.scale.set(1.25,.37,1);
+ const a=i/flat.length*Math.PI*2,rad=2.7+(i%3)*.8,y=((i*37)%9-4)*.38;sp.userData={a,rad,y,sp:.15+(i%4)*.05};skillG.add(sp);chips.push(sp)});
+
+// Education: rounded year slabs with a graduation cap on top
+const edu=new T.Group();S.add(edu);
+[0x2f7df6,0x1b9bd8,0x5cc8ff,0x9fdcff,0xff6b4a].forEach((c,i)=>{
+ const m=new T.Mesh(slab(3-i*.25,2.2-i*.15,.32,.22,.07),phys(c,{roughness:.35}));m.rotation.x=-Math.PI/2;m.position.y=-1.4+i*.4;m.rotation.z=i*.12;edu.add(m)});
+const capM=phys(0x0b1433,{roughness:.5,clearcoat:.3});
+const capBase=new T.Mesh(new T.CylinderGeometry(.55,.6,.35,40),capM);capBase.position.y=.48;edu.add(capBase);
+const board=new T.Mesh(slab(1.7,1.7,.08,.05,.02),capM);board.rotation.x=-Math.PI/2;board.rotation.z=.8;board.position.y=.7;edu.add(board);
+const knob=new T.Mesh(new T.SphereGeometry(.07,16,12),new T.MeshStandardMaterial({color:0xffc542,metalness:.6,roughness:.3}));knob.position.y=.77;edu.add(knob);
+const tassel=new T.Mesh(new T.CylinderGeometry(.025,.025,.6,8),knob.material);tassel.position.set(.6,.45,.6);edu.add(tassel);
+
+// Contact: portal rings
+const portal=new T.Group();S.add(portal);
+[3,2.3,1.6].forEach((r,i)=>{const m=new T.Mesh(new T.TorusGeometry(r,.1,20,160),new T.MeshPhysicalMaterial({color:[0xff6b4a,0x5cc8ff,0xffffff][i],emissive:[0xff6b4a,0x5cc8ff,0x5cc8ff][i],emissiveIntensity:.35,metalness:.6,roughness:.2,clearcoat:1}));portal.add(m)});
+
+// Dust: soft round particles (no sub-pixel shimmer)
+{const n=500,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=(Math.random()-.5)*32;a[i*3+1]=(Math.random()-.5)*18;a[i*3+2]=8-Math.random()*(GAP*8+20)}
+ const dc=document.createElement('canvas');dc.width=dc.height=64;const dg=dc.getContext('2d'),rg=dg.createRadialGradient(32,32,0,32,32,32);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(.4,'rgba(200,230,255,.5)');rg.addColorStop(1,'rgba(200,230,255,0)');dg.fillStyle=rg;dg.fillRect(0,0,64,64);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));
+ S.add(new T.Points(g,new T.PointsMaterial({color:0x9fdcff,size:.22,map:new T.CanvasTexture(dc),transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending})))}
+
+let mob=false;const objs=[hero,...phones,skillG,edu,portal];
+function layout(){
+ const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+ mob=w<760;
+ objs.forEach((o,i)=>{const side=secs[i]&&secs[i].classList.contains('r')?-1:1;o.position.set(mob?0:side*2.7,mob?1.6:0,-i*GAP);o.userData.side=side});
+}
+addEventListener('resize',layout);layout();
+
+const keys=()=>objs.map((o,i)=>{
+ const t=o.position.clone(),d=mob?12.5:9.5;
+ return{p:new T.Vector3(t.x*.35,t.y+.6,t.z+d),l:new T.Vector3(t.x*.35,t.y*.6,t.z)}});
+const camP=new T.Vector3(0,.6,10),camL=new T.Vector3();let first=true;
+const ss=x=>x*x*(3-2*x);
+let clock=new T.Clock(),vis=true;
+document.addEventListener('visibilitychange',()=>vis=!document.hidden);
+function frame(){
+ requestAnimationFrame(frame);if(!vis)return;
+ const t=clock.getElapsedTime(),K=keys();
+ const i=Math.min(Math.floor(k),K.length-2),f=ss(Math.min(Math.max(k-i,0),1));
+ const P=K[i].p.clone().lerp(K[i+1].p,f),L=K[i].l.clone().lerp(K[i+1].l,f);
+ // swing sideways between stops so the flight curves
+ P.x+=Math.sin(f*Math.PI)*(mob?0:2.2)*(i%2?-1:1);P.y+=Math.sin(f*Math.PI)*1.2;
+ if(first){camP.copy(P);camL.copy(L);first=false}
+ camP.lerp(P,.08);camL.lerp(L,.08);cam.position.copy(camP);cam.lookAt(camL);
+ rim.position.set(camP.x-3,camP.y+2,camP.z-6);
+ const m=reduce?0:1;
+ hero.rotation.y=Math.sin(t*.3)*.25*m;ring.rotation.z=t*.2*m;
+ mini.forEach((p,j)=>{const a=j/4*Math.PI*2+t*.25*m;p.position.set(Math.cos(a)*3.4,Math.sin(a)*1.2-.3,Math.sin(a)*1.4);p.rotation.y=-a*.3});
+ phones.forEach((p,j)=>{p.rotation.y=-p.userData.side*.38+Math.sin(t*.6+j)*.08*m;p.rotation.x=Math.sin(t*.5+j)*.05*m;p.position.y=(mob?1.6:0)+Math.sin(t*.8+j)*.15*m});
+ core.rotation.set(t*.2*m,t*.3*m,0);
+ chips.forEach(c=>{const u=c.userData,a=u.a+t*u.sp*m;c.position.set(Math.cos(a)*u.rad,u.y,Math.sin(a)*u.rad)});
+ edu.rotation.y=Math.sin(t*.4)*.3*m;
+ portal.children.forEach((r,j)=>{r.rotation.x=t*(.2+j*.15)*m;r.rotation.y=t*(.15+j*.1)*m});
+ R.render(S,cam);
+}
+frame();
+})();
+</script>
+</body>
+</html>
